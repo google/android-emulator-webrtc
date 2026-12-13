@@ -80,6 +80,8 @@ export default function withMouseKeyHandler<P extends object>(
     });
 
     const handlerRef = useRef<HTMLDivElement>(null);
+    const activeMouseRef = useRef<{ x: number; y: number } | null>(null);
+    const activeTouchesRef = useRef>(new Map());
 
     useImperativeHandle(ref, () => ({
       scaleCoordinates,
@@ -168,10 +170,21 @@ export default function withMouseKeyHandler<P extends object>(
 
     const sendMouseCoordinates = useCallback((currentMouse: MouseState) => {
       const { mouseDown, mouseButton, xp, yp } = currentMouse;
-      const { x, y } = scaleCoordinates(xp, yp);
+      let { x, y } = scaleCoordinates(xp, yp);
       if (x < 0 || y < 0) {
-        return;
+        if (mouseDown || !activeMouseRef.current) {
+          return;
+        }
+        x = activeMouseRef.current.x;
+        y = activeMouseRef.current.y;
       }
+
+      if (mouseDown) {
+        activeMouseRef.current = { x, y };
+      } else {
+        activeMouseRef.current = null;
+      }
+
       const request = new Proto.MouseEvent();
       request.setX(x);
       request.setY(y);
@@ -244,16 +257,28 @@ export default function withMouseKeyHandler<P extends object>(
       // We need to calculate the offset of the touch events.
       const rect = handlerRef.current!.getBoundingClientRect();
       const touchesToSend: any[] = [];
+      const isRelease = type === "touchend" || type === "touchcancel" || maxForce === 0;
 
       for (let i = 0; i < touches.length; i++) {
         const touch = touches[i];
         const { clientX, clientY, identifier, force, radiusX, radiusY } = touch;
         const offsetX = clientX - rect.left;
         const offsetY = clientY - rect.top;
-        const { x, y, scaleX, scaleY } = scaleCoordinates(offsetX, offsetY);
+        let { x, y, scaleX, scaleY } = scaleCoordinates(offsetX, offsetY);
 
         if (x < 0 || y < 0) {
-          continue;
+          const lastPos = isRelease ? activeTouchesRef.current.get(identifier) : undefined;
+          if (!lastPos) {
+            continue;
+          }
+          x = lastPos.x;
+          y = lastPos.y;
+        }
+
+        if (isRelease) {
+          activeTouchesRef.current.delete(identifier);
+        } else {
+          activeTouchesRef.current.set(identifier, { x: x | 0, y: y | 0 });
         }
 
         const scaledRadiusX = 2 * radiusX * scaleX;
