@@ -72,10 +72,11 @@ describe("The event handler", () => {
       })
     );
 
-    render(<TestView statusUrl="[invalid URL]" jsep={mockJsep} />);
+    const statusUrl = "http:" + "//foo/status";
+    render(<TestView statusUrl={statusUrl} jsep={mockJsep} />);
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith("[invalid URL]", expect.any(Object));
+      expect(global.fetch).toHaveBeenCalledWith(statusUrl, expect.any(Object));
     });
 
     await act(async () => {
@@ -143,7 +144,7 @@ describe("The event handler", () => {
       });
       Object.defineProperty(event, "changedTouches", {
         get: () =>
-          [invalid URL]((t) => ({
+          Array.from(touches, (t) => ({
             identifier: t.identifier,
             clientX: t.x,
             clientY: t.y,
