@@ -69,8 +69,8 @@ describe("The event handler", () => {
     });
 
     fakeScreen = screen.getByTestId("fake").parentElement;
-    Object.defineProperty(fakeScreen, "clientWidth", { get: () => 200 });
-    Object.defineProperty(fakeScreen, "clientHeight", { get: () => 200 });
+    Object.defineProperty(fakeScreen, "clientWidth", { configurable: true, get: () => 200 });
+    Object.defineProperty(fakeScreen, "clientHeight", { configurable: true, get: () => 200 });
 
     expect(fakeScreen).toBeInTheDocument();
   });
@@ -244,6 +244,60 @@ describe("The event handler", () => {
     test("Does not forward out of bounds touch events", () => {
       // Touch at 250, 250 (out of bounds for 200x200 container)
       fireEvent(fakeScreen, fakeTouchEvent("touchstart", 250, 250, 1));
+      expect(mockJsep.send).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Out of bounds mouse release regression tests", () => {
+    test("Sends buttons=0 when mouseup happens outside container after in-bounds mousedown", () => {
+      fireEvent(fakeScreen, fakeMouseEvent("mousedown", 10, 10));
+      fireEvent(fakeScreen, fakeMouseEvent("mouseup", -5, -5));
+
+      expect(mockJsep.send).toHaveBeenCalledTimes(2);
+      const releaseEvent = mockJsep.send.mock.calls[1][1];
+      expect(releaseEvent).toBeInstanceOf(Proto.MouseEvent);
+      expect(releaseEvent.getX()).toBe(10);
+      expect(releaseEvent.getY()).toBe(10);
+      expect(releaseEvent.getButtons()).toBe(0);
+    });
+
+    test("Sends buttons=0 when mouseup happens on a pillarbox black bar after in-bounds mousedown", () => {
+      Object.defineProperty(fakeScreen, "clientWidth", { configurable: true, get: () => 400 });
+      Object.defineProperty(fakeScreen, "clientHeight", { configurable: true, get: () => 200 });
+
+      // Rendered 200x200 area is centered at x in [100, 300]
+      fireEvent(fakeScreen, fakeMouseEvent("mousedown", 200, 100));
+      // Release inside left black bar (x = 50 < offsetX = 100)
+      fireEvent(fakeScreen, fakeMouseEvent("mouseup", 50, 100));
+
+      expect(mockJsep.send).toHaveBeenCalledTimes(2);
+      const pressEvent = mockJsep.send.mock.calls[0][1];
+      expect(pressEvent.getX()).toBe(100);
+      expect(pressEvent.getY()).toBe(100);
+      expect(pressEvent.getButtons()).toBe(1);
+
+      const releaseEvent = mockJsep.send.mock.calls[1][1];
+      expect(releaseEvent.getX()).toBe(100);
+      expect(releaseEvent.getY()).toBe(100);
+      expect(releaseEvent.getButtons()).toBe(0);
+    });
+
+    test("Sends buttons=0 at last valid position when mouseout occurs outside after drag", () => {
+      fireEvent(fakeScreen, fakeMouseEvent("mousedown", 10, 10));
+      fireEvent(fakeScreen, fakeMouseEvent("mousemove", 40, 50));
+      fireEvent(fakeScreen, fakeMouseEvent("mouseout", -5, -5));
+
+      expect(mockJsep.send).toHaveBeenCalledTimes(3);
+      const releaseEvent = mockJsep.send.mock.calls[2][1];
+      expect(releaseEvent.getX()).toBe(40);
+      expect(releaseEvent.getY()).toBe(50);
+      expect(releaseEvent.getButtons()).toBe(0);
+    });
+
+    test("Does not send release when mousedown and mouseup both occur outside bounds", () => {
+      fireEvent(fakeScreen, fakeMouseEvent("mousedown", -5, -5));
+      fireEvent(fakeScreen, fakeMouseEvent("mouseup", -10, -10));
+
       expect(mockJsep.send).not.toHaveBeenCalled();
     });
   });
