@@ -23,7 +23,9 @@ export interface AuthService {
 
 export interface EmulatorStatusData {
   status?: string;
+  /** @deprecated Use platformConfig instead. */
   hardwareConfig?: Record<string, string>;
+  platformConfig?: Record<string, string>;
   [key: string]: any;
 }
 

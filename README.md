@@ -122,8 +122,8 @@ const statusService = new EmulatorStatus("http://localhost:8080/api/v1/emulator/
 
 // Fetch the status
 statusService.updateStatus((status) => {
-  console.log("Device Screen Width:", status.hardwareConfig?.["hw.lcd.width"]);
-  console.log("Device Screen Height:", status.hardwareConfig?.["hw.lcd.height"]);
+  console.log("Device Screen Width:", status.platformConfig?.["hw.lcd.width"] ?? status.hardwareConfig?.["hw.lcd.width"]);
+  console.log("Device Screen Height:", status.platformConfig?.["hw.lcd.height"] ?? status.hardwareConfig?.["hw.lcd.height"]);
 }, true); // Set to true to use cached status if available
 ```
 

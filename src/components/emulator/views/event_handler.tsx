@@ -91,8 +91,16 @@ export default function withMouseKeyHandler<P extends object>(
     useEffect(() => {
       const status = new EmulatorStatus(statusUrl, auth);
       status.updateStatus((state) => {
-        setDeviceWidth(parseInt(state.hardwareConfig?.["hw.lcd.width"] || "") || DEFAULT_WIDTH);
-        setDeviceHeight(parseInt(state.hardwareConfig?.["hw.lcd.height"] || "") || DEFAULT_HEIGHT);
+        setDeviceWidth(
+          parseInt(state.platformConfig?.["hw.lcd.width"] || "") ||
+            parseInt(state.hardwareConfig?.["hw.lcd.width"] || "") ||
+            DEFAULT_WIDTH
+        );
+        setDeviceHeight(
+          parseInt(state.platformConfig?.["hw.lcd.height"] || "") ||
+            parseInt(state.hardwareConfig?.["hw.lcd.height"] || "") ||
+            DEFAULT_HEIGHT
+        );
       });
     }, [statusUrl, auth]);
 

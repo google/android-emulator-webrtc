@@ -21,6 +21,7 @@ import React from "react";
 import { render, fireEvent, screen, waitFor, act } from "@testing-library/react";
 import { fakeMouseEvent, fakeTouchEvent} from "./fake_events";
 import withMouseKeyHandler from "../src/components/emulator/views/event_handler";
+import withDistMouseKeyHandler from "../dist/components/emulator/views/event_handler";
 import * as Proto from "../src/proto/emulator_controller_pb";
 
 class FakeEmulator extends React.Component {
@@ -245,6 +246,52 @@ describe("The event handler", () => {
       // Touch at 250, 250 (out of bounds for 200x200 container)
       fireEvent(fakeScreen, fakeTouchEvent("touchstart", 250, 250, 1));
       expect(mockJsep.send).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe.each([
+  ["source", TestView],
+  ["distribution", withDistMouseKeyHandler(FakeEmulator)],
+])("Emulator status screen dimensions (%s)", (_build, StatusTestView) => {
+  const legacy = { "hw.lcd.width": "200", "hw.lcd.height": "200" };
+  const preferred = { "hw.lcd.width": "400", "hw.lcd.height": "400" };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each([
+    ["legacy-only config", { hardwareConfig: legacy }, 200, 200],
+    ["platform-only config", { platformConfig: preferred }, 400, 400],
+    ["preferred config wins", { hardwareConfig: legacy, platformConfig: preferred }, 400, 400],
+    ["missing preferred height falls back", {
+      hardwareConfig: legacy,
+      platformConfig: { "hw.lcd.width": "400" },
+    }, 400, 200],
+    ["invalid preferred dimensions fall back", {
+      hardwareConfig: legacy,
+      platformConfig: { "hw.lcd.width": "invalid", "hw.lcd.height": "0" },
+    }, 200, 200],
+    ["missing config uses defaults", {}, 1080, 2424],
+  ])("Scales input with %s", async (_name, state, width, height) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(state),
+    });
+
+    const ref = React.createRef();
+    render(<StatusTestView ref={ref} statusUrl="http://foo/status" jsep={{ send: jest.fn() }} />);
+    const handler = ref.current.handlerRef.current;
+    Object.defineProperty(handler, "clientWidth", { get: () => 200 });
+    Object.defineProperty(handler, "clientHeight", { get: () => 200 });
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalled();
+      expect(ref.current.scaleCoordinates(100, 100)).toMatchObject({
+        x: width / 2,
+        y: height / 2,
+      });
     });
   });
 });

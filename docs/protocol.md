@@ -37,7 +37,12 @@ Retrieve the hardware configuration and runtime status of the emulator.
     "version": "string",          // Emulator version
     "uptime": 0,                  // Uptime in seconds
     "booted": true,               // True if emulator has booted
-    "hardwareConfig": {           // Key-value pairs of hardware config
+    "hardwareConfig": {           // Deprecated; retained for compatibility
+      "hw.lcd.width": "1080",
+      "hw.lcd.height": "1920",
+      ...
+    },
+    "platformConfig": {           // Preferred: hardware/platform configuration
       "hw.lcd.width": "1080",
       "hw.lcd.height": "1920",
       ...
@@ -49,8 +54,8 @@ Retrieve the hardware configuration and runtime status of the emulator.
     }
   }
   ```
-  _Note: The frontend specifically expects `hardwareConfig["hw.lcd.width"]` and
-  `hardwareConfig["hw.lcd.height"]` to scale mouse/touch coordinates._
+  _Note: The frontend prefers `platformConfig["hw.lcd.width"]` and
+  `platformConfig["hw.lcd.height"]` to scale mouse/touch coordinates, falling back to the corresponding `hardwareConfig` values for older gateways._
 
 ### 1.2. Set GPS Geolocation
 
