@@ -69,8 +69,10 @@ function withMouseKeyHandler(WrappedComponent) {
     });
     (0, _react.useEffect)(function () {
       statusRef.current.updateStatus(function (state) {
-        setDeviceWidth(parseInt(state.hardwareConfig["hw.lcd.width"]) || DEFAULT_WIDTH);
-        setDeviceHeight(parseInt(state.hardwareConfig["hw.lcd.height"]) || DEFAULT_HEIGHT);
+        var platformConfig = state.platformConfig || {};
+        var hardwareConfig = state.hardwareConfig || {};
+        setDeviceWidth(parseInt(platformConfig["hw.lcd.width"] || "") || parseInt(hardwareConfig["hw.lcd.width"] || "") || DEFAULT_WIDTH);
+        setDeviceHeight(parseInt(platformConfig["hw.lcd.height"] || "") || parseInt(hardwareConfig["hw.lcd.height"] || "") || DEFAULT_HEIGHT);
       });
     }, [statusUrl, auth]);
     var onContextMenu = function onContextMenu(e) {
